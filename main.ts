@@ -15,4 +15,19 @@ if (text.length < 1 || text.length > 1000 || !text.trim()) {
   throw new Error(`entry.txt invalid: ${text.length} chars`);
 }
 mkdirSync(outDir, { recursive: true });
-copyFileSync(src, join(outDir, "entry.txt"));
+const dest = join(outDir, "entry.txt");
+copyFileSync(src, dest);
+// Validate the copy: read the written entry back and confirm it
+// matches the source exactly and still passes the 1-1000 char gate.
+// This catches a truncated or empty write before the entry ships.
+const copied = readFileSync(dest, "utf8");
+if (copied !== text) {
+  throw new Error("entry.txt copy mismatch: written output differs from source");
+}
+if (copied.length < 1 || copied.length > 1000 || !copied.trim()) {
+  throw new Error(
+    `entry.txt copy invalid: ${copied.length} chars` +
+      (copied.trim() ? "" : " (empty or whitespace-only)"),
+  );
+}
+console.log(`validated entry.txt: ${copied.length} chars`);
